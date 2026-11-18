@@ -12,7 +12,8 @@
 # its errors, mode=plot draws the convergence history of every given
 # convection type and a comparison plot of all of them from existing data
 # files (configurations with missing levels are skipped, never recomputed).
-# Optional arguments: c=1000, reconstruct=RT|BDM|none, taufac=1, ufac=100, pressure_in_f=false (the pseudo
+# Optional arguments: c=1000, reconstruct=RT|BDM|none, taufac=1, ufac=100, pressure_in_f=false,
+# mass_balance=true, maxsteps=40000 (the pseudo
 # time step is τ = μ / (c * order^2 * M * τfac * ufac)). All parameters not
 # given here are the defaults of default_args in src/compressible_stokes.jl
 # (so that the data filenames match those of the study scripts).
@@ -25,7 +26,9 @@ using Plots
 
 # ============================
 # examples: study script and fixed problem data (as in the run_study defaults
-# of the corresponding script)
+# of the corresponding script; for the 3D examples this includes the pseudo-time
+# step factor τfac, ufac, maxsteps and mass_balance of the script, which can
+# still be overwritten by the optional command line arguments below)
 # ============================
 
 const EXAMPLES = Dict(
@@ -40,12 +43,24 @@ const EXAMPLES = Dict(
         densitytype = ExponentialZDensity,
         eostype = PowerLaw{1.4},
         gridtype = UnstructuredUnitCube,
+        τfac = 1,
     ),
     "taylor_green_3d" => (
         velocitytype = TaylorGreenVelocity,
         densitytype = ExponentialZDensity,
         eostype = PowerLaw{1.4},
         gridtype = UnstructuredUnitCube,
+        τfac = 8.0,
+        maxsteps = 40000,
+    ),
+    "ethiersteinman_3d" => (
+        velocitytype = EthierSteinmanVelocity,
+        densitytype = ExponentialZDensity,
+        eostype = PowerLaw{1.4},
+        gridtype = UnstructuredUnitCube,
+        τfac = 8.0,
+        ufac = 0.4,
+        mass_balance = true,
     ),
     "rigidbodyrotation" => (
         velocitytype = RigidBodyRotation,
@@ -58,6 +73,7 @@ const EXAMPLES = Dict(
         densitytype = ExponentialDensityRBR,
         eostype = IdealGasLaw,
         gridtype = UnstructuredUnitCube,
+        τfac = 0.5,
     ),
 )
 
@@ -102,6 +118,8 @@ const OPTIONAL_ARGUMENTS = Dict(
     "taufac" => (:τfac, parse_number),
     "ufac" => (:ufac, parse_number),
     "pressure_in_f" => (:pressure_in_f, s -> parse(Bool, s)),
+    "mass_balance" => (:mass_balance, s -> parse(Bool, s)),
+    "maxsteps" => (:maxsteps, s -> parse(Int, s)),
 )
 
 function parse_arguments(args)
