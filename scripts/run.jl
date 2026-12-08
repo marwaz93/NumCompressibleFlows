@@ -12,7 +12,7 @@
 # its errors, mode=plot draws the convergence history of every given
 # convection type and a comparison plot of all of them from existing data
 # files (configurations with missing levels are skipped, never recomputed).
-# Optional arguments: c=1000, reconstruct=RT|BDM|none, taufac=1, ufac=100, pressure_in_f=false,
+# Optional arguments: c=1000, reconstruct=RT|BDM|none, taufac=1, ufac=100, pressure_in_f=false, others_in_f=false,
 # mass_balance=true, maxsteps=40000 (the pseudo
 # time step is τ = μ / (c * order^2 * M * τfac * ufac)). All parameters not
 # given here are the defaults of default_args in src/compressible_stokes.jl
@@ -118,6 +118,7 @@ const OPTIONAL_ARGUMENTS = Dict(
     "taufac" => (:τfac, parse_number),
     "ufac" => (:ufac, parse_number),
     "pressure_in_f" => (:pressure_in_f, s -> parse(Bool, s)),
+    "others_in_f" => (:others_in_f, s -> parse(Bool, s)),
     "mass_balance" => (:mass_balance, s -> parse(Bool, s)),
     "maxsteps" => (:maxsteps, s -> parse(Int, s)),
 )
