@@ -108,11 +108,14 @@ end
 
 ## short display/file name of a sweep value (module qualification removed,
 ## common type suffixes abbreviated)
-short_name(v) = replace(string(v), "NumCompressibleFlows." => "",
+short_name(v) = replace(
+    string(v), "NumCompressibleFlows." => "",
     "UnstructuredUnitSquare" => "SquareUnstruct", "UniformUnitSquare" => "SquareUniform",
+    "UnstructuredUnitCircle" => "CircleUnstruct",
     "UnstructuredUnitCube" => "CubeUnstruct",
-    "UnitSquare" => "Square", "UnitCube" => "Cube", "Convection" => "Conv", "Upwind" => "Upw",
-    "Coriolis" => "Cor", "Approximation" => "")
+    "UnitSquare" => "Square", "UnitCircle" => "Circle", "UnitCube" => "Cube",
+    "Convection" => "Conv", "Upwind" => "Upw", "Coriolis" => "Cor", "Approximation" => ""
+)
 
 """
     resolve_quantities(quantities; with_incompressible = false)

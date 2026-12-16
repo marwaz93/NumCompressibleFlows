@@ -41,9 +41,9 @@ function run_study(;
     reconstruct = :RT,           # :RT, :BDM or :none
     # data of the problem
     velocitytype = RigidBodyRotation,
-    densitytype = ExponentialDensityRBR,
-    eostype = IdealGasLaw,
-    gridtype = UnstructuredUnitSquare,
+    densitytype = ExponentialDensityRBR2,
+    eostype = PowerLaw{2},
+    gridtype = UnstructuredUnitCircle,
     convectiontype = OseenConvection,
     upwindtype = StandardUpwind,
     coriolistype = NoCoriolis,

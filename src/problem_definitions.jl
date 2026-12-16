@@ -13,6 +13,7 @@ abstract type ConstantDensity <: TestDensity end
 abstract type LinearDensity <: TestDensity end
 abstract type ExponentialDensity <: TestDensity end
 abstract type ExponentialDensityRBR <: TestDensity end
+abstract type ExponentialDensityRBR2 <: TestDensity end
 abstract type ExponentialZDensity <: TestDensity end
 
 abstract type TestVelocity end
@@ -34,6 +35,8 @@ abstract type Mountain2D <: GridFamily end
 abstract type UnitSquare <: GridFamily end
 abstract type UniformUnitSquare <: UnitSquare end # no grid function yet
 abstract type UnstructuredUnitSquare <: UnitSquare end
+abstract type UnitCircle <: GridFamily end
+abstract type UnstructuredUnitCircle <: UnitCircle end
 abstract type UnitCube <: GridFamily end
 abstract type UnstructuredUnitCube <: UnitCube end
 
@@ -82,6 +85,24 @@ end
 function grid(::Type{<:UniformUnitSquare}; nref = 1, kwargs...)
     grid_builder = (nref) -> uniform_refine(simplexgrid(0:0.5:1, 0:0.5:1), nref)
     return grid_builder(nref)
+end
+
+## triangulated unit disk with one boundary region (1: circle), boundary
+## resolution and maximum cell area both refined with nref
+function grid(::Type{<:UnitCircle}; nref = 1, kwargs...)
+    npoints = 4 * 2^nref
+    θ = range(0, 2π; length = npoints + 1)[1:npoints]
+    points = reduce(hcat, [[cos(t), sin(t)] for t in θ])
+    bfaces = reduce(hcat, [[i, mod1(i + 1, npoints)] for i in 1:npoints])
+    return SimplexGridFactory.simplexgrid(
+        Triangulate;
+        points = points,
+        bfaces = bfaces,
+        bfaceregions = ones(Int, npoints),
+        regionpoints = [0.0 0.0;]',
+        regionnumbers = [1],
+        regionvolumes = [π * 4.0^-(nref) / 2]
+    )
 end
 
 ## tetrahedral grid of the unit cube via TetGen
@@ -182,6 +203,7 @@ inflow_regions(::Type{<:ConstantVelocity}, ::Type{<:UnitCube}) = [1, 3, 4, 5, 6]
 inflow_regions(::Type{<:LinearVelocity}, gridtype) = [3]
 inflow_regions(::Type{<:P7VortexVelocity}, gridtype) = []
 inflow_regions(::Type{<:RigidBodyRotation}, ::Type{<:UnitSquare}) = [1, 2]
+inflow_regions(::Type{<:RigidBodyRotation}, ::Type{<:UnitCircle}) = []
 inflow_regions(::Type{<:RigidBodyRotation}, ::Type{<:UnitCube}) = [1, 2]
 inflow_regions(::Type{<:P11VortexVelocity}, gridtype) = []
 ## EthierSteinmanVelocity (unit cube, regions 1:y=0,2:x=1,3:y=1,4:x=0,5:z=0,6:z=1):
@@ -195,6 +217,7 @@ outflow_regions(::Type{<:ConstantVelocity}, gridtype) = [2]
 outflow_regions(::Type{<:ConstantVelocity}, ::Type{<:UnitCube}) = [2]
 outflow_regions(::Type{<:P7VortexVelocity}, gridtype) = []
 outflow_regions(::Type{<:RigidBodyRotation}, ::Type{<:UnitSquare}) = [3, 4]
+outflow_regions(::Type{<:RigidBodyRotation}, ::Type{<:UnitCircle}) = []
 outflow_regions(::Type{<:RigidBodyRotation}, ::Type{<:UnitCube}) = [3, 4]
 outflow_regions(::Type{<:P11VortexVelocity}, gridtype) = []
 outflow_regions(::Type{<:EthierSteinmanVelocity}, ::Type{<:UnitCube}) = [4, 1, 5]
@@ -204,6 +227,8 @@ outflow_regions(::Type{<:TaylorGreenVelocity}, gridtype) = []
 ## (e.g. the z-faces of the unit cube for the z-invariant embedded vortices,
 ## where the exact velocity is tangential and nonzero)
 wall_regions(::Type{<:TestVelocity}, gridtype) = Int[]
+## rigid body rotation on the disk: u = (-y, x) is tangential on the circle
+wall_regions(::Type{<:RigidBodyRotation}, ::Type{<:UnitCircle}) = [1]
 wall_regions(::Type{<:P7VortexVelocity}, ::Type{<:UnitCube}) = [5, 6]
 wall_regions(::Type{<:RigidBodyRotation}, ::Type{<:UnitCube}) = [5, 6]
 ## Taylor-Green vortex: (curl Ψ) ⋅ n = 0 on every face, tangential velocity
@@ -216,6 +241,7 @@ angular_velocity(::Type{<:BetaPlaneApproximation{β0}}, qpinfo) where {β0} = β
 
 density(::Type{<:ExponentialDensity}; c = 1, M = 1, kwargs...) = M * exp(- y^3 / (3 * c))
 density(::Type{<:ExponentialDensityRBR}; c = 1, M = 1, kwargs...) = M * exp((x^2 + y^2) / (2 * c))
+density(::Type{<:ExponentialDensityRBR2}; c = 1, M = 1, kwargs...) = M * (x^2 + y^2) / (4 * c) + (1 - 1 / (6 * c))
 density(::Type{<:LinearDensity}; c = 1, M = 1, kwargs...) = (1 + (x - (1 / 2)) / c) / M
 density(::Type{<:ConstantDensity}; c = 1, M = 1, kwargs...) = M
 ## 3D-only (dim = 3): isothermal atmosphere, exponential in z (∇log ϱ = -e_z/c)
@@ -317,7 +343,7 @@ function prepare_data(
         # they are absorbed by the pressure Lagrange multiplier of the
         # incompressible problem and do not change the exact velocity
     elseif pressure_in_f # Gradient_robustness
-        if EOSType <: IdealGasLaw && γ == 1
+        if EOSType <: IdealGasLaw
             f = c * Symbolics.gradient(ϱ, xs) # f = ∇p
         elseif EOSType <: IdealGasLaw && γ > 1
             @error "IdealGasLaw with γ > 1 is not supported, please change to PowerLaw{γ}."
@@ -329,7 +355,7 @@ function prepare_data(
             f = c * Symbolics.gradient(ϱ^γ, xs) # f = ∇p
         end
     else # Well_balancedness
-        if EOSType <: IdealGasLaw && γ == 1
+        if EOSType <: IdealGasLaw
             g = c * Symbolics.gradient(log(ϱ), xs) # ϱg = ∇p
         elseif EOSType <: PowerLaw || γ > 1
             if EOSType <: PowerLaw
@@ -347,6 +373,8 @@ function prepare_data(
     end
 
     @info "conv [$convectiontype] = ", conv
+    @info "u = ", u
+    @info "ϱ = ", ϱ
     @info "f = ", f
     @info "g = ", g
 
