@@ -32,8 +32,9 @@ function, see `vector_streamfunction`) or a direct (compressive) prescription vi
 
 ## Grids
 
-`Mountain2D`, `UnstructuredUnitSquare`, `UniformUnitSquare` (2D) and
-`UnitCube`, `UnstructuredUnitCube` (3D), all refined via `nrefs` through `grid`.
+`Mountain2D`, `UnstructuredUnitSquare`, `UniformUnitSquare`, `UnitCircle`,
+`UnstructuredUnitCircle` (2D) and `UnitCube`, `UnstructuredUnitCube` (3D), all
+refined via `nrefs` through `grid`.
 
 ## Example scripts
 

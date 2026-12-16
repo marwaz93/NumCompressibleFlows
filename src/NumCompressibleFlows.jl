@@ -25,12 +25,13 @@ using LinearSolve
 include("problem_definitions.jl")
 export TestVelocity, P7VortexVelocity, ZeroVelocity, ConstantVelocity, LinearVelocity, RigidBodyRotation, P11VortexVelocity, EthierSteinmanVelocity, TaylorGreenVelocity
 export is_vector_stream, vector_streamfunction, ethier_steinman_velocity, ethier_steinman_potential
-export TestDensity, ConstantDensity, ExponentialDensity, LinearDensity, ExponentialDensityRBR, ExponentialZDensity
+export TestDensity, ConstantDensity, ExponentialDensity, LinearDensity, ExponentialDensityRBR, ExponentialDensityRBR2, ExponentialZDensity
 export EOSType, IdealGasLaw, PowerLaw, gamma
 export ConvectionType, NoConvection, StandardConvection, OseenConvection, RotationForm, KarperConvection, NewConvection
 export UpwindType, StandardUpwind, PointwiseUpwind
 export CoriolisType, NoCoriolis, BetaPlaneApproximation
 export GridFamily, Mountain2D, UnitSquare, UnstructuredUnitSquare, UniformUnitSquare
+export UnitCircle, UnstructuredUnitCircle
 export UnitCube, UnstructuredUnitCube, dim
 export inflow_regions, outflow_regions, wall_regions
 export grid
