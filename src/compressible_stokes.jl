@@ -23,6 +23,7 @@ const default_args = Dict(
     "maxsteps" => 8000,
     "subiterations_momentum" => :auto,
     "target_residual" => 1.0e-11,
+    "damping" => 0.0,
     "reconstruct" => :RT, # choose from :RT :BDM :none
     "initial_values" => :interpolate, # choose from :interpolate, :stokes,
     "no_continuity_update" => false,
@@ -283,8 +284,8 @@ function _add_convection!(PD, u, ϱ, id_u, grad, div_u, u!, ϱ!,
             ## same face term on boundary faces with exterior state (ϱ,û) from the
             ## Dirichlet data u!, ϱ! (upwinded by the outward flux u! ⋅ n)
             assemble!(bconv, LinearOperatorDG(
-            kernel_upwind_convection_bdry!(u!, ϱ!), [jump(id(1))], [this(id(2)), this(id(3))];
-            factor = -1, quadorder = 0, entities = ON_BFACES), [args[1], args[2], u0[1]])
+            kernel_upwind_convection_bdry!(u!, ϱ!), [this(id(1))], [this(id(2)), this(id(3))];
+            factor = -1, quadorder = 4, entities = ON_BFACES), [args[1], args[2], u0[1]])
             
             
             if stab1[2] > 0
@@ -703,10 +704,15 @@ function run_single(data; kwargs...)
     M_start  = sum(evaluate(MassIntegrator, sol))
     nonlinear_convection = !(convectiontype === NoConvection || convectiontype === OseenConvection)
         maxiterations_momentum = subiterations_momentum == :auto ?  (nonlinear_convection ? 1 : 1) : subiterations_momentum
+    damping_momentum = get(kwargs, :damping, get(data, "damping", 0.0))
+    damping_continuity = get(kwargs, :damping, get(data, "damping_continuity", damping_momentum))
+    kw_common = (; (k => v for (k, v) in pairs(kwargs) if k !== :damping)...)
+    solver_kwargs1 = merge(kw_common, (damping = damping_momentum,))
+    solver_kwargs2 = merge(kw_common, (damping = damping_continuity,))
     SC1 = SolverConfiguration(PD; method_linear = method_linear, init = sol, maxiterations = maxiterations_momentum,
-        target_residual, constant_matrix = true, kwargs...)
+        target_residual, constant_matrix = true, solver_kwargs1...)
     SC2 = SolverConfiguration(PDT; method_linear = method_linear_continuity, init = sol, maxiterations = 1,
-        target_residual, kwargs...)
+        target_residual, solver_kwargs2...)
    
    if data["no_continuity_update"]
         @warn "continuity update is switched off, density stays at initial value" 

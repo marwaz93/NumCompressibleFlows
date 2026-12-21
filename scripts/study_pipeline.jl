@@ -80,8 +80,10 @@ function setup_study!(studyname; plot_folders = [""])
         etype   = ("eostype",        "Law" => ""),  # carries γ, e.g. Power{1.4}
         gtype   = ("gridtype",       ["UnstructuredUnitSquare" => "SquareUnstruct",
                                       "UniformUnitSquare" => "SquareUniform",
+                                      "UnstructuredUnitCircle" => "CircleUnstruct",
                                       "UnstructuredUnitCube" => "CubeUnstruct",
                                       "UnitSquare" => "Square",
+                                      "UnitCircle" => "Circle",
                                       "UnitCube" => "Cube"]),
         ctype   = ("convectiontype", "Convection" => "Conv"),
         uptype  = ("upwindtype",     "Upwind" => "Upw"),
@@ -125,6 +127,9 @@ function setup_study!(studyname; plot_folders = [""])
             :tres => data["target_residual"])
         ## only deviating mass balance settings get a tag (keeps existing names)
         get(data, "mass_balance", false) === true && push!(parts, :massbal => true)
+        get(data, "damping", 0) > 0 && push!(parts, :damping => data["damping"])
+        get(data, "damping_continuity", get(data, "damping", 0)) != get(data, "damping", 0) &&
+            push!(parts, :damping_continuity => data["damping_continuity"])
         nrefs && push!(parts, :nrefs => data["nrefs"])
         return NamedTuple(filter(p -> String(p.first) != droptag, parts))
     end
